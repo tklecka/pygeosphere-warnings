@@ -237,10 +237,10 @@ async def test_get_thunderstorms(make_client: ClientFactory) -> None:
     payload: dict[str, Any] = {
         "type": "FeatureCollection",
         "features": [
-            {"properties": {"gemeindenr": 90001, "intensitaet": "2"}},
-            {"properties": {"gemeindenr": 10101, "intensitaet": 1}},
+            {"properties": {"gemeinde": 90001, "intensitaet": "2"}},
+            {"properties": {"gemeinde": 10101, "intensitaet": 1}},
             # The schema declares intensitaet as a number, not an integer.
-            {"properties": {"gemeindenr": 70804, "intensitaet": 3.0}},
+            {"properties": {"gemeinde": 70804, "intensitaet": 3.0}},
             {"properties": None},
         ],
     }
