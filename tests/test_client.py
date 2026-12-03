@@ -22,6 +22,10 @@ from .conftest import ClientFactory
 
 WARNINGS_RESPONSE: dict[str, Any] = {
     "type": "Feature",
+    "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [[[[640566, 472707], [640281, 471718], [640566, 472707]]]],
+    },
     "properties": {
         "location": {
             "properties": {
@@ -69,6 +73,7 @@ async def test_get_warnings_for_coords(make_client: ClientFactory) -> None:
     assert result.municipality.municipality_id == "90001"
     assert result.municipality.name == "Wien"
     assert result.municipality.url_name == "wien"
+    assert result.geometry is None
     assert len(result.warnings) == 1
     warning = result.warnings[0]
     assert warning.warning_type is WarningType.STORM
@@ -76,6 +81,48 @@ async def test_get_warnings_for_coords(make_client: ClientFactory) -> None:
     assert warning.start == datetime.fromtimestamp(1700000000, tz=UTC)
     assert warning.end == datetime.fromtimestamp(1700010000, tz=UTC)
     assert warning.text == "Storm warning"
+
+
+@pytest.mark.parametrize("include_geometry", [False, True])
+async def test_get_warnings_for_coords_geometry(
+    make_client: ClientFactory, include_geometry: bool
+) -> None:
+    requests: list[dict[str, str]] = []
+
+    async def handler(request: web.Request) -> web.Response:
+        requests.append(dict(request.query))
+        return web.json_response(WARNINGS_RESPONSE)
+
+    client = await make_client(web.get("/getWarningsForCoords", handler))
+    result = await client.get_warnings_for_coords(
+        48.2, 16.37, "de", include_geometry=include_geometry
+    )
+
+    assert requests == [{"lat": "48.2", "lon": "16.37", "lang": "de"}]
+    assert result.geometry == (
+        WARNINGS_RESPONSE["geometry"] if include_geometry else None
+    )
+    assert result.municipality.name == "Wien"
+    assert len(result.warnings) == 1
+
+
+@pytest.mark.parametrize(
+    "geometry", [None, {"type": "MultiPolygon", "coordinates": []}]
+)
+async def test_get_warnings_for_coords_geometry_without_warnings(
+    make_client: ClientFactory, geometry: dict[str, Any] | None
+) -> None:
+    payload = {**WARNINGS_RESPONSE, "geometry": geometry}
+    payload["properties"] = {**WARNINGS_RESPONSE["properties"], "warnings": []}
+
+    async def handler(request: web.Request) -> web.Response:
+        return web.json_response(payload)
+
+    client = await make_client(web.get("/getWarningsForCoords", handler))
+    result = await client.get_warnings_for_coords(48.2, 16.37, include_geometry=True)
+
+    assert result.geometry == geometry
+    assert result.warnings == []
 
 
 async def test_get_warnings_for_coords_no_warnings(
@@ -99,9 +146,10 @@ async def test_get_warnings_for_coords_no_warnings(
 
     client = await make_client(web.get("/getWarningsForCoords", handler))
 
-    result = await client.get_warnings_for_coords(48.2, 16.37)
+    result = await client.get_warnings_for_coords(48.2, 16.37, include_geometry=True)
 
     assert result.warnings == []
+    assert result.geometry is None
 
 
 async def test_get_warnings_for_coords_not_found(

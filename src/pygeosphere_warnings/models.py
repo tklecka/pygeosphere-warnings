@@ -128,9 +128,12 @@ class LocationWarnings:
 
     municipality: Municipality
     warnings: list[WeatherWarning]
+    geometry: dict[str, Any] | None = None
 
     @classmethod
-    def from_api(cls, data: dict[str, Any]) -> Self:
+    def from_api(
+        cls, data: dict[str, Any], *, geometry: dict[str, Any] | None = None
+    ) -> Self:
         """Parse the response of getWarningsForCoords."""
         properties = data["properties"]
         return cls(
@@ -139,4 +142,5 @@ class LocationWarnings:
                 WeatherWarning.from_api(warning["properties"])
                 for warning in properties.get("warnings") or []
             ],
+            geometry=geometry,
         )

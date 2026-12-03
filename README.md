@@ -42,6 +42,23 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
+### Municipality geometry
+
+Pass `include_geometry=True` to `get_warnings_for_coords` to include the
+municipality boundary in `LocationWarnings.geometry`:
+
+```python
+warnings = await client.get_warnings_for_coords(
+    48.2486, 16.3564, "en", include_geometry=True
+)
+print(warnings.geometry)
+```
+
+The geometry is the API's unmodified GeoJSON geometry dictionary; its coordinates
+are in EPSG:31287 (MGI / Austria Lambert, metres), not latitude and longitude.
+The default is `False`, so `geometry` is `None` unless requested. It is also
+`None` if the response has no geometry. No additional HTTP request is made.
+
 ## License
 
 MIT. Warning data: © GeoSphere Austria, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

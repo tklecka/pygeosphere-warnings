@@ -5,7 +5,13 @@ from typing import Any
 
 import pytest
 
-from pygeosphere_warnings import WarningLevel, WarningType, WeatherWarning
+from pygeosphere_warnings import (
+    LocationWarnings,
+    Municipality,
+    WarningLevel,
+    WarningType,
+    WeatherWarning,
+)
 from pygeosphere_warnings.models import TZ_VIENNA, _parse_time
 
 WARNING_PROPERTIES: dict[str, Any] = {
@@ -24,6 +30,29 @@ WARNING_PROPERTIES: dict[str, Any] = {
     "meteotext": None,
     "updategrund": None,
 }
+
+
+def test_location_warnings_geometry_defaults_to_none() -> None:
+    municipality = Municipality(municipality_id="1", name="Example", url_name="example")
+    result = LocationWarnings(municipality=municipality, warnings=[])
+
+    assert result.geometry is None
+
+
+def test_location_warnings_from_api_geometry() -> None:
+    geometry: dict[str, Any] = {"type": "MultiPolygon", "coordinates": []}
+    data: dict[str, Any] = {
+        "geometry": geometry,
+        "properties": {
+            "location": {
+                "properties": {"gemeindenr": 1, "name": "Example", "urlname": "example"}
+            },
+            "warnings": [],
+        },
+    }
+
+    assert LocationWarnings.from_api(data).geometry is None
+    assert LocationWarnings.from_api(data, geometry=geometry).geometry == geometry
 
 
 def test_warning_from_api() -> None:

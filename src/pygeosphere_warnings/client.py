@@ -91,9 +91,14 @@ class GeoSphereWarningsClient:
         return parsed
 
     async def get_warnings_for_coords(
-        self, latitude: float, longitude: float, language: str = "en"
+        self,
+        latitude: float,
+        longitude: float,
+        language: str = "en",
+        *,
+        include_geometry: bool = False,
     ) -> LocationWarnings:
-        """Return the warnings for the municipality at the given coordinates."""
+        """Return municipality warnings, optionally including its geometry."""
         async with self._request(
             "GET",
             "/getWarningsForCoords",
@@ -105,7 +110,9 @@ class GeoSphereWarningsClient:
                 )
             data = await self._parse_json(response)
         try:
-            return LocationWarnings.from_api(data)
+            return LocationWarnings.from_api(
+                data, geometry=data.get("geometry") if include_geometry else None
+            )
         except (KeyError, TypeError, ValueError) as err:
             raise GeoSphereApiError(f"Could not parse warning response: {err}") from err
 
